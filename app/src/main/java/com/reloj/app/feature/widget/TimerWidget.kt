@@ -527,11 +527,16 @@ private class TimerWidgetRemoteViewsFactory(
         }
 
         row.setInt(R.id.row_pill_bg, "setColorFilter", scheme.accent.toArgb())
-        row.setTextViewText(
-            R.id.row_pill_text,
-            if (isRunning) localized.getString(R.string.widget_view) else "▶",
-        )
-        row.setTextColor(R.id.row_pill_text, scheme.onAccent.toArgb())
+        if (isRunning) {
+            row.setViewVisibility(R.id.row_pill_text, View.VISIBLE)
+            row.setViewVisibility(R.id.row_pill_icon, View.GONE)
+            row.setTextViewText(R.id.row_pill_text, localized.getString(R.string.widget_view))
+            row.setTextColor(R.id.row_pill_text, scheme.onAccent.toArgb())
+        } else {
+            row.setViewVisibility(R.id.row_pill_text, View.GONE)
+            row.setViewVisibility(R.id.row_pill_icon, View.VISIBLE)
+            row.setInt(R.id.row_pill_icon, "setColorFilter", scheme.onAccent.toArgb())
+        }
 
         val fillInIntent = Intent().apply {
             putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)

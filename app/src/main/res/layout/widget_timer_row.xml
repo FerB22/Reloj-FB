@@ -74,23 +74,41 @@
                 android:id="@+id/row_pill_bg"
                 android:layout_width="0dp"
                 android:layout_height="0dp"
-                android:layout_alignStart="@id/row_pill_text"
-                android:layout_alignTop="@id/row_pill_text"
-                android:layout_alignEnd="@id/row_pill_text"
-                android:layout_alignBottom="@id/row_pill_text"
+                android:layout_alignStart="@id/row_pill_content"
+                android:layout_alignTop="@id/row_pill_content"
+                android:layout_alignEnd="@id/row_pill_content"
+                android:layout_alignBottom="@id/row_pill_content"
                 android:contentDescription="@null"
                 android:scaleType="fitXY"
                 android:src="@drawable/widget_shape_10dp" />
 
-            <TextView
-                android:id="@+id/row_pill_text"
+            <FrameLayout
+                android:id="@+id/row_pill_content"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:minWidth="38dp"
+                android:minHeight="26dp"
                 android:paddingHorizontal="10dp"
-                android:paddingVertical="5dp"
-                android:text="▶"
-                android:textSize="11sp"
-                android:textStyle="bold" />
+                android:paddingVertical="5dp">
+
+                <TextView
+                    android:id="@+id/row_pill_text"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+
+                <ImageView
+                    android:id="@+id/row_pill_icon"
+                    android:layout_width="14dp"
+                    android:layout_height="14dp"
+                    android:layout_gravity="center"
+                    android:contentDescription="@null"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_play" />
+            </FrameLayout>
         </RelativeLayout>
     </LinearLayout>
 </RelativeLayout>

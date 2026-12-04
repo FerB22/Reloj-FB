@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -43,6 +44,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -431,11 +433,21 @@ private fun SoundOptionRow(
                     color = if (isPlaying) colors.accent else colors.surfaceElevated,
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        Text(
-                            text = if (isPlaying) "■" else "▶",
-                            style = AppTypography.label,
-                            color = if (isPlaying) colors.onAccent else colors.textPrimary,
-                        )
+                        if (isPlaying) {
+                            Box(
+                                modifier = Modifier
+                                    .size(9.dp)
+                                    .clip(RoundedCornerShape(2.dp))
+                                    .background(colors.onAccent),
+                            )
+                        } else {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_play),
+                                contentDescription = null,
+                                tint = colors.textPrimary,
+                                modifier = Modifier.size(14.dp),
+                            )
+                        }
                     }
                 }
             }
