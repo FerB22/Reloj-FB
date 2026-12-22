@@ -31,7 +31,7 @@
     <string name="alert_stop">Stop</string>
     <string name="alert_snooze_minutes">Snooze %1$d min</string>
     <string name="alert_add_minute">+1 min</string>
-    <string name="alert_volume_hint">Volume up: snooze · Volume down: stop</string>
+    <string name="alert_volume_hint">Press any volume button to snooze or extend</string>
     <string name="alert_silent_format">No sound · %1$s</string>
 
     <!-- Navigation tabs -->
@@ -179,7 +179,7 @@
     <string name="settings_intense_wake_title">Intense wake-up mode</string>
     <string name="settings_intense_wake_subtitle">Temporarily raises volume to 90 %, boosts speaker loudness, and intensifies vibration</string>
     <string name="settings_volume_buttons_title">Volume buttons while ringing</string>
-    <string name="settings_volume_buttons_subtitle">Volume up snoozes · Volume down stops the alarm</string>
+    <string name="settings_volume_buttons_subtitle">Both volume buttons snooze or extend to avoid stopping by mistake</string>
     <string name="settings_snooze_title">Snooze duration</string>
     <string name="settings_snooze_subtitle">Extra time when tapping Snooze</string>
     <string name="settings_snooze_option">%1$d min</string>
@@ -194,6 +194,21 @@
     <string name="perm_overlay_subtitle">Shows the custom floating banner while using another app</string>
     <string name="perm_battery_title">Unrestricted battery</string>
     <string name="perm_battery_subtitle">Prevents the system from suspending alarms while locked</string>
+    <string name="perm_hyperos_autostart_title">Background autostart (HyperOS)</string>
+    <string name="perm_hyperos_autostart_subtitle">Enable Autostart in Security settings so alarms never get killed</string>
+    <string name="perm_hyperos_lockscreen_title">Lock screen permissions (HyperOS)</string>
+    <string name="perm_hyperos_lockscreen_subtitle">Allow Show on Lock screen and Display pop-up windows while running in background</string>
+    <string name="perm_test_alarm_title">Test alarm in 10 s</string>
+    <string name="perm_test_alarm_subtitle">Verifies that your phone wakes up, turns on the screen, and rings while locked</string>
+    <string name="perm_test_alarm_scheduled">Test alarm scheduled in 10 s. Lock your screen now to verify it wakes up and rings.</string>
+    <string name="action_open">Open</string>
+    <string name="action_test">Test</string>
+    <string name="test_alarm_title">Test alarm</string>
+    <string name="test_alarm_subtitle">Screen wake-up and sound verified</string>
+    <string name="alert_slide_to_stop">Slide to stop</string>
+    <string name="alarm_low_volume_title">Alarm volume is very low (%1$d %%)</string>
+    <string name="alarm_low_volume_subtitle">If it stays muted, it will automatically rise to 50 %%, or you can raise it now</string>
+    <string name="alarm_raise_volume_action">Raise to 70 %</string>
 
     <!-- Theme modes -->
     <string name="theme_system">System</string>

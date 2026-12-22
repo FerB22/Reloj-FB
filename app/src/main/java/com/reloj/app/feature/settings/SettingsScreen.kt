@@ -72,6 +72,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.reloj.app.R
+import com.reloj.app.core.alarm.AlarmScheduler
 import com.reloj.app.core.alarm.NotificationHelper
 import com.reloj.app.core.data.local.AlarmSoundPreset
 import com.reloj.app.core.data.local.AppIconManager
@@ -118,6 +119,8 @@ fun SettingsScreen(
     var fullScreenGranted by remember { mutableStateOf(NotificationHelper.canUseFullScreenIntent(context)) }
     var overlayGranted by remember { mutableStateOf(Settings.canDrawOverlays(context)) }
     var batteryUnrestricted by remember { mutableStateOf(isIgnoringBatteryOptimizations(context)) }
+    var testAlarmScheduled by remember { mutableStateOf(false) }
+    val isHyperOsDevice = remember { isHyperOsOrMiui() }
     var activeIcon by remember { mutableStateOf(AppIconManager.getSelectedIcon(context)) }
     var hasPendingIconChange by remember { mutableStateOf(AppIconManager.hasPendingChange(context)) }
 
@@ -819,6 +822,54 @@ fun SettingsScreen(
                         }
                     },
                 )
+                if (isHyperOsDevice) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(1.dp)
+                            .background(colors.outline),
+                    )
+                    ActionRow(
+                        title = stringResource(R.string.perm_hyperos_autostart_title),
+                        subtitle = stringResource(R.string.perm_hyperos_autostart_subtitle),
+                        actionText = stringResource(R.string.action_open),
+                        onClick = { openHyperOsAutostart(context) },
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(1.dp)
+                            .background(colors.outline),
+                    )
+                    ActionRow(
+                        title = stringResource(R.string.perm_hyperos_lockscreen_title),
+                        subtitle = stringResource(R.string.perm_hyperos_lockscreen_subtitle),
+                        actionText = stringResource(R.string.action_open),
+                        onClick = { openHyperOsPermissions(context) },
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(1.dp)
+                        .background(colors.outline),
+                )
+                ActionRow(
+                    title = stringResource(R.string.perm_test_alarm_title),
+                    subtitle = stringResource(
+                        if (testAlarmScheduled) {
+                            R.string.perm_test_alarm_scheduled
+                        } else {
+                            R.string.perm_test_alarm_subtitle
+                        },
+                    ),
+                    actionText = stringResource(R.string.action_test),
+                    onClick = {
+                        view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                        AlarmScheduler(context).scheduleTestAlarm(10_000L)
+                        testAlarmScheduled = true
+                    },
+                )
             }
         }
 
@@ -1030,6 +1081,119 @@ private fun PermissionRow(
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
             )
         }
+    }
+}
+
+@Composable
+private fun ActionRow(
+    title: String,
+    subtitle: String,
+    actionText: String,
+    onClick: () -> Unit,
+) {
+    val colors = AppTheme.colors
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(end = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                text = title,
+                style = AppTypography.body,
+                color = colors.textPrimary,
+            )
+            Text(
+                text = subtitle,
+                style = AppTypography.label,
+                color = colors.textSecondary,
+            )
+        }
+        Surface(
+            modifier = Modifier
+                .clip(RoundedCornerShape(10.dp))
+                .clickable(onClick = onClick),
+            shape = RoundedCornerShape(10.dp),
+            color = colors.surfaceElevated,
+            border = BorderStroke(1.dp, colors.outline),
+        ) {
+            Text(
+                text = actionText,
+                style = AppTypography.label,
+                color = colors.textPrimary,
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+            )
+        }
+    }
+}
+
+private fun isHyperOsOrMiui(): Boolean {
+    val manufacturer = Build.MANUFACTURER.orEmpty()
+    val brand = Build.BRAND.orEmpty()
+    if (manufacturer.equals("Xiaomi", ignoreCase = true) ||
+        brand.equals("Poco", ignoreCase = true) ||
+        brand.equals("Redmi", ignoreCase = true) ||
+        brand.equals("Xiaomi", ignoreCase = true)
+    ) {
+        return true
+    }
+    val miuiVersion = runCatching {
+        val sysProps = Class.forName("android.os.SystemProperties")
+        val getMethod = sysProps.getMethod("get", String::class.java)
+        getMethod.invoke(null, "ro.miui.ui.version.name") as? String
+    }.getOrNull()
+    return !miuiVersion.isNullOrBlank()
+}
+
+private fun openHyperOsAutostart(context: android.content.Context) {
+    val candidates = listOf(
+        Intent().setClassName(
+            "com.miui.securitycenter",
+            "com.miui.permcenter.autostart.AutoStartManagementActivity",
+        ),
+        Intent().setClassName(
+            "com.miui.securitycenter",
+            "com.miui.securitycenter.ui.AutoStartManagementActivity",
+        ),
+    )
+    for (intent in candidates) {
+        val launched = runCatching {
+            context.startActivity(intent)
+        }.isSuccess
+        if (launched) return
+    }
+    openAppDetailsSettings(context)
+}
+
+private fun openHyperOsPermissions(context: android.content.Context) {
+    val permIntent = Intent("miui.intent.action.APP_PERM_EDITOR").apply {
+        setClassName(
+            "com.miui.securitycenter",
+            "com.miui.permcenter.permissions.PermissionsEditorActivity",
+        )
+        putExtra("extra_pkgname", context.packageName)
+    }
+    val launched = runCatching {
+        context.startActivity(permIntent)
+    }.isSuccess
+    if (!launched) {
+        openAppDetailsSettings(context)
+    }
+}
+
+private fun openAppDetailsSettings(context: android.content.Context) {
+    runCatching {
+        context.startActivity(
+            Intent(
+                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.parse("package:${context.packageName}"),
+            ),
+        )
     }
 }
 

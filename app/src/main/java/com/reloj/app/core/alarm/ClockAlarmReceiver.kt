@@ -15,6 +15,35 @@ import kotlinx.coroutines.launch
 
 class ClockAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        val localized = AppLocaleManager.localizedContext(context)
+        if (intent.action == ACTION_TEST_ALARM) {
+            val wakeLock = runCatching {
+                context.getSystemService(PowerManager::class.java)
+                    ?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Reloj:TestAlarmWakeLock")
+                    ?.apply {
+                        setReferenceCounted(false)
+                        acquire(10_000L)
+                    }
+            }.getOrNull()
+            try {
+                AlarmAlertService.startAlert(
+                    context = context,
+                    isAlarm = true,
+                    itemId = TEST_ALARM_ID,
+                    title = localized.getString(R.string.test_alarm_title),
+                    subtitle = localized.getString(R.string.test_alarm_subtitle),
+                    soundPreset = null,
+                    customPath = null,
+                    customName = null,
+                )
+            } finally {
+                runCatching {
+                    if (wakeLock?.isHeld == true) wakeLock.release()
+                }
+            }
+            return
+        }
+
         if (intent.action != ACTION_ALARM_TRIGGERED) return
         val id = intent.getLongExtra(EXTRA_ALARM_ID, -1)
         if (id < 0) return
@@ -33,7 +62,6 @@ class ClockAlarmReceiver : BroadcastReceiver() {
         }.getOrNull()
 
         var startedSynchronously = false
-        val localized = AppLocaleManager.localizedContext(context)
         if (hasPayload) {
             val hour = intent.getIntExtra(EXTRA_HOUR, -1)
             val minute = intent.getIntExtra(EXTRA_MINUTE, -1)
@@ -108,6 +136,8 @@ class ClockAlarmReceiver : BroadcastReceiver() {
 
     companion object {
         const val ACTION_ALARM_TRIGGERED = "com.reloj.app.action.ALARM_TRIGGERED"
+        const val ACTION_TEST_ALARM = "com.reloj.app.action.TEST_ALARM"
+        private const val TEST_ALARM_ID = -999L
         const val EXTRA_ALARM_ID = "alarm_id"
         const val EXTRA_IS_SNOOZE = "is_snooze"
         const val EXTRA_HAS_PAYLOAD = "has_payload"

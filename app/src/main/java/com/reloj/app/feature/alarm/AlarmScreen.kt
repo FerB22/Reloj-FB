@@ -1,5 +1,6 @@
 package com.reloj.app.feature.alarm
 
+import android.media.AudioManager
 import android.view.HapticFeedbackConstants
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -29,6 +30,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -51,6 +53,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -75,6 +80,7 @@ import com.reloj.app.core.designsystem.StableActionRow
 import com.reloj.app.core.designsystem.resolveSoundLabel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 @Composable
 fun AlarmScreen(
@@ -85,12 +91,30 @@ fun AlarmScreen(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val view = LocalView.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
     val colors = AppTheme.colors
+    val audioManager = remember(context) { context.getSystemService(AudioManager::class.java) }
 
     var showCreateDialog by remember { mutableStateOf(false) }
     var editingAlarm by remember { mutableStateOf<AlarmEntity?>(null) }
     var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var alarmVolumePercent by remember { mutableIntStateOf(readAlarmVolumePercent(audioManager)) }
+
+    DisposableEffect(lifecycleOwner, audioManager) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                alarmVolumePercent = readAlarmVolumePercent(audioManager)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    LaunchedEffect(alarms) {
+        alarmVolumePercent = readAlarmVolumePercent(audioManager)
+    }
 
     LaunchedEffect(Unit) {
         while (true) {
@@ -179,6 +203,24 @@ fun AlarmScreen(
                                 nextAlarmText = nextAlarmSummary,
                                 modifier = Modifier.padding(bottom = 8.dp),
                             )
+                        }
+                        if (alarms.any { it.enabled } && alarmVolumePercent < 25) {
+                            item(key = "low_alarm_volume_warning") {
+                                LowAlarmVolumeCard(
+                                    volumePercent = alarmVolumePercent,
+                                    onRaiseVolume = {
+                                        view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                                        val maxVol = audioManager?.getStreamMaxVolume(AudioManager.STREAM_ALARM) ?: 0
+                                        if (maxVol > 0) {
+                                            val target = (maxVol * 0.70f).roundToInt().coerceIn(1, maxVol)
+                                            runCatching {
+                                                audioManager.setStreamVolume(AudioManager.STREAM_ALARM, target, 0)
+                                            }
+                                            alarmVolumePercent = readAlarmVolumePercent(audioManager)
+                                        }
+                                    },
+                                )
+                            }
                         }
                         items(alarms, key = { it.id }) { alarm ->
                             AlarmCard(
@@ -1248,4 +1290,66 @@ private fun AlarmEditorDialog(
             }
         }
     }
+}
+
+@Composable
+private fun LowAlarmVolumeCard(
+    volumePercent: Int,
+    onRaiseVolume: () -> Unit,
+) {
+    val colors = AppTheme.colors
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        color = colors.surfaceElevated,
+        border = BorderStroke(1.dp, colors.accent.copy(alpha = 0.45f)),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(end = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.alarm_low_volume_title, volumePercent),
+                    style = AppTypography.body,
+                    color = colors.textPrimary,
+                )
+                Text(
+                    text = stringResource(R.string.alarm_low_volume_subtitle),
+                    style = AppTypography.label,
+                    color = colors.textSecondary,
+                )
+            }
+            Surface(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(10.dp))
+                    .clickable(onClick = onRaiseVolume),
+                shape = RoundedCornerShape(10.dp),
+                color = colors.accent,
+            ) {
+                Text(
+                    text = stringResource(R.string.alarm_raise_volume_action),
+                    style = AppTypography.label,
+                    color = colors.onAccent,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                )
+            }
+        }
+    }
+}
+
+private fun readAlarmVolumePercent(audioManager: AudioManager?): Int {
+    if (audioManager == null) return 100
+    val max = audioManager.getStreamMaxVolume(AudioManager.STREAM_ALARM)
+    if (max <= 0) return 100
+    val current = audioManager.getStreamVolume(AudioManager.STREAM_ALARM)
+    return ((current * 100f) / max).roundToInt().coerceIn(0, 100)
 }

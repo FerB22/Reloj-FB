@@ -31,7 +31,7 @@
     <string name="alert_stop">Detener</string>
     <string name="alert_snooze_minutes">Posponer %1$d min</string>
     <string name="alert_add_minute">+1 min</string>
-    <string name="alert_volume_hint">Subir volumen: posponer · Bajar volumen: detener</string>
+    <string name="alert_volume_hint">Pulsa cualquier botón de volumen para posponer o añadir tiempo</string>
     <string name="alert_silent_format">Sin sonido · %1$s</string>
 
     <!-- Pestañas de navegación -->
@@ -179,7 +179,7 @@
     <string name="settings_intense_wake_title">Modo despertador intenso</string>
     <string name="settings_intense_wake_subtitle">Sube temporalmente el volumen al 90 %, refuerza el altavoz e intensifica la vibración</string>
     <string name="settings_volume_buttons_title">Botones de volumen al sonar</string>
-    <string name="settings_volume_buttons_subtitle">Subir pospone · Bajar detiene la alarma</string>
+    <string name="settings_volume_buttons_subtitle">Ambos botones posponen o añaden tiempo para evitar apagarla sin querer</string>
     <string name="settings_snooze_title">Duración de posponer</string>
     <string name="settings_snooze_subtitle">Tiempo extra al pulsar Posponer</string>
     <string name="settings_snooze_option">%1$d min</string>
@@ -194,6 +194,21 @@
     <string name="perm_overlay_subtitle">Muestra el banner flotante personalizado al estar en otra aplicación</string>
     <string name="perm_battery_title">Sin restricciones de batería</string>
     <string name="perm_battery_subtitle">Evita que el sistema suspenda las alarmas con la pantalla apagada</string>
+    <string name="perm_hyperos_autostart_title">Inicio automático (HyperOS)</string>
+    <string name="perm_hyperos_autostart_subtitle">Activa el inicio automático en segundo plano para que el sistema no cierre las alarmas</string>
+    <string name="perm_hyperos_lockscreen_title">Permisos en pantalla de bloqueo (HyperOS)</string>
+    <string name="perm_hyperos_lockscreen_subtitle">Activa «Mostrar en pantalla de bloqueo» y «Ventanas emergentes en segundo plano»</string>
+    <string name="perm_test_alarm_title">Probar alarma en 10 s</string>
+    <string name="perm_test_alarm_subtitle">Comprueba que el móvil despierta, enciende la pantalla y suena estando bloqueado</string>
+    <string name="perm_test_alarm_scheduled">Alarma de prueba programada en 10 s. Bloquea la pantalla ahora para comprobar que despierta y suena.</string>
+    <string name="action_open">Abrir</string>
+    <string name="action_test">Probar</string>
+    <string name="test_alarm_title">Alarma de prueba</string>
+    <string name="test_alarm_subtitle">Despertar y sonido verificados</string>
+    <string name="alert_slide_to_stop">Deslizar para detener</string>
+    <string name="alarm_low_volume_title">Volumen de alarmas muy bajo (%1$d %%)</string>
+    <string name="alarm_low_volume_subtitle">Si está en silencio subirá al 50 %% al sonar, o puedes subirlo ahora</string>
+    <string name="alarm_raise_volume_action">Subir al 70 %</string>
 
     <!-- Modos de tema -->
     <string name="theme_system">Sistema</string>

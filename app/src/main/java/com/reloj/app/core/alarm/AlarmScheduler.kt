@@ -80,6 +80,24 @@ class AlarmScheduler(private val context: Context) {
         alarmManager.cancel(clockAlarmPendingIntent(alarmId, isSnooze = true, alarm = null))
     }
 
+    fun scheduleTestAlarm(delayMillis: Long = 10_000L) {
+        val triggerAtMillis = System.currentTimeMillis() + delayMillis
+        val showIntent = buildShowAlarmsPendingIntent()
+        val intent = Intent(context, ClockAlarmReceiver::class.java)
+            .setAction(ClockAlarmReceiver.ACTION_TEST_ALARM)
+        val pending = PendingIntent.getBroadcast(
+            context,
+            TEST_ALARM_REQUEST_CODE,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        runCatching {
+            alarmManager.setAlarmClock(AlarmManager.AlarmClockInfo(triggerAtMillis, showIntent), pending)
+        }.onFailure {
+            scheduleExactOrFallback(triggerAtMillis, pending)
+        }
+    }
+
     private fun buildShowAlarmsPendingIntent(): PendingIntent {
         val intent = Intent(context, MainActivity::class.java)
             .putExtra(MainActivity.EXTRA_OPEN_TAB, MainActivity.TAB_ALARMS)
@@ -166,5 +184,6 @@ class AlarmScheduler(private val context: Context) {
     companion object {
         private const val CLOCK_ALARM_REQUEST_OFFSET = 100_000
         private const val CLOCK_ALARM_SNOOZE_OFFSET = 200_000
+        private const val TEST_ALARM_REQUEST_CODE = 299_999
     }
 }

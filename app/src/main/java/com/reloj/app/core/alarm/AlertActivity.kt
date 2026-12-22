@@ -10,18 +10,24 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -29,6 +35,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -37,18 +44,26 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 import com.reloj.app.R
 import com.reloj.app.core.data.local.AppLocaleManager
 import com.reloj.app.core.data.local.SoundPreferences
@@ -67,14 +82,9 @@ class AlertActivity : ComponentActivity() {
         val soundSettings = SoundPreferences.get(this).settings.value
         if (soundSettings.volumeButtonsEnabled && AlarmAlertService.activeAlert.value != null) {
             when (event.keyCode) {
-                KeyEvent.KEYCODE_VOLUME_DOWN -> {
-                    if (event.action == KeyEvent.ACTION_DOWN) {
-                        AlarmAlertService.stopActive(this)
-                        finish()
-                    }
-                    return true
-                }
-                KeyEvent.KEYCODE_VOLUME_UP -> {
+                KeyEvent.KEYCODE_VOLUME_UP,
+                KeyEvent.KEYCODE_VOLUME_DOWN,
+                -> {
                     if (event.action == KeyEvent.ACTION_DOWN) {
                         AlarmAlertService.snoozeActive(this)
                         finish()
@@ -237,27 +247,14 @@ class AlertActivity : ComponentActivity() {
                         modifier = Modifier.fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        Surface(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(72.dp)
-                                .clip(RoundedCornerShape(22.dp))
-                                .clickable {
-                                    view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-                                    AlarmAlertService.stopActive(this@AlertActivity)
-                                    finish()
-                                },
-                            shape = RoundedCornerShape(22.dp),
-                            color = colors.accent,
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Text(
-                                    text = stringResource(R.string.alert_stop),
-                                    style = AppTypography.title,
-                                    color = colors.onAccent,
-                                )
-                            }
-                        }
+                        SlideToStopBar(
+                            label = stringResource(R.string.alert_slide_to_stop),
+                            onStop = {
+                                view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                                AlarmAlertService.stopActive(this@AlertActivity)
+                                finish()
+                            },
+                        )
 
                         Surface(
                             modifier = Modifier
@@ -298,6 +295,83 @@ class AlertActivity : ComponentActivity() {
                             )
                         }
                     }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SlideToStopBar(
+    label: String,
+    onStop: () -> Unit,
+) {
+    val colors = AppTheme.colors
+    val density = LocalDensity.current
+    val scope = rememberCoroutineScope()
+    val thumbSize = 60.dp
+    val trackPadding = 6.dp
+
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(72.dp),
+        shape = RoundedCornerShape(36.dp),
+        color = colors.surfaceElevated,
+        border = BorderStroke(1.dp, colors.outline),
+    ) {
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(trackPadding),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            val maxOffsetPx = with(density) { (maxWidth - thumbSize).toPx().coerceAtLeast(1f) }
+            val offsetX = remember { Animatable(0f) }
+            val progress = (offsetX.value / maxOffsetPx).coerceIn(0f, 1f)
+
+            Text(
+                text = label,
+                style = AppTypography.title,
+                color = colors.textPrimary,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = thumbSize * 0.6f)
+                    .alpha((1f - progress * 1.6f).coerceIn(0f, 1f)),
+            )
+
+            Surface(
+                modifier = Modifier
+                    .offset { IntOffset(offsetX.value.roundToInt(), 0) }
+                    .size(thumbSize)
+                    .draggable(
+                        orientation = Orientation.Horizontal,
+                        state = rememberDraggableState { delta ->
+                            scope.launch {
+                                offsetX.snapTo((offsetX.value + delta).coerceIn(0f, maxOffsetPx))
+                            }
+                        },
+                        onDragStopped = {
+                            if (offsetX.value >= maxOffsetPx * 0.75f) {
+                                onStop()
+                            } else {
+                                scope.launch {
+                                    offsetX.animateTo(0f, spring(stiffness = 500f))
+                                }
+                            }
+                        },
+                    ),
+                shape = CircleShape,
+                color = colors.accent,
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Box(
+                        modifier = Modifier
+                            .size(18.dp)
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(colors.onAccent),
+                    )
                 }
             }
         }

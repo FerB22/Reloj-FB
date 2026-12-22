@@ -263,15 +263,17 @@ class AlarmAlertService : Service() {
             audioFocusRequest = focusReq
         }
 
-        if (intenseWakeMode) {
-            runCatching {
-                val maxVol = audioManager.getStreamMaxVolume(AudioManager.STREAM_ALARM)
-                val currentVol = audioManager.getStreamVolume(AudioManager.STREAM_ALARM)
-                val targetVol = (maxVol * 0.90f).roundToInt().coerceIn(1, maxVol)
-                if (currentVol < targetVol) {
-                    previousAlarmVolume = currentVol
-                    audioManager.setStreamVolume(AudioManager.STREAM_ALARM, targetVol, 0)
-                }
+        runCatching {
+            val maxVol = audioManager.getStreamMaxVolume(AudioManager.STREAM_ALARM)
+            val currentVol = audioManager.getStreamVolume(AudioManager.STREAM_ALARM)
+            val targetVol = when {
+                intenseWakeMode -> (maxVol * 0.90f).roundToInt().coerceIn(1, maxVol)
+                currentVol == 0 -> (maxVol * 0.50f).roundToInt().coerceIn(1, maxVol)
+                else -> currentVol
+            }
+            if (currentVol < targetVol) {
+                previousAlarmVolume = currentVol
+                audioManager.setStreamVolume(AudioManager.STREAM_ALARM, targetVol, 0)
             }
         }
 
